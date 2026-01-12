@@ -1,0 +1,79 @@
+Figure 2 Checklist
+==================
+
+Suggest going through this list and verifying that your code is
+performing *ALL* of these items. Go find the code and review it.
+
+AppendEntries RPC
+-----------------
+Receiver Implementation:
+
+[Y]  1. Reply false if term < currentTerm
+[Y]  2. Reply false if log doesn't contain an entry at
+        prevLogIndex whose term matches prevLogTerm.
+[Y]  3. If an existing entry conflicts with a new one
+        (same index but different terms), delete the
+	existing entry and all that follow it.
+[Y]  4. Append any new entries not already in the log.
+[Y]  5. If leaderCommit > commitIndex, set
+        commitIndex = min(leaderCommit, index of last new entry)
+
+RequestVote RPC
+---------------
+Receiver Implementation
+
+[Y]  1. Reply false if term < currentTerm
+[Y]  2. If votedFor is null or candidateId and candidate's
+        log is at least as up-to-date as receiver's log,
+	grant vote.
+
+Rules for Servers
+-----------------
+All Servers:
+
+[Y]  If commitIndex > lastApplied, increment lastApplied,
+     apply log[lastApplied] to state machine.
+[Y]  If RPC request or response contains term T > currentTerm,
+     set currentTerm = T, convert to follower.
+
+Followers:
+
+[Y]  Respond to RPCs from candidates and leaders
+[Y]  If election timeout elapses without receiving AppendEntries
+     RPC from current leader or granting vote to candidate,,
+     convert to candidate.
+
+Candidates:
+
+[Y] On conversion to candidate, start election
+      [Y] Increment currentTerm
+      [Y] Vote for self
+      [Y] Reset election timer
+      [Y] Send RequestVote RPC to all other servers
+
+[Y] If votes received from majority of servers; become leader
+[Y] If AppendEntries RPC received from new leader,
+    convert to follower.
+[Y] If election timeout elapses: start new election
+
+Leaders:
+
+[Y] Upon election, send initial empty AppendEntries RPCs
+    (heartbeat) to each server.  Repeat during idle periods
+    to prevent election timeouts.
+
+[Y] If command received from client, append entry to local log.
+    Respond after entry applied to state machine.
+
+[?] If last log index >= nextIndex for a follower, send
+    AppendEntries RPC with log entries starting at nextIndex
+
+     [Y] If successful: update nextIndex and matchIndex for
+         follower
+     [Y] If AppendEntries fails because of log inconsistency:
+         decrement nextIndex and retry
+
+[Y] If there exists an N such that N > commitIndex, a
+    majority of matchIndex[i] >= N and log[N].term == currentTerm,
+    set commitIndex = N
+
